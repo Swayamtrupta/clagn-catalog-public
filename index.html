@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Changing-Look AGN Catalog</title>
+  <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
+  <script>
+    (() => {
+      const saved = localStorage.getItem("clagn-theme");
+      document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1 id="site-title">Changing-Look AGN Catalog</h1>
+      <p id="site-subtitle"></p>
+    </div>
+    <div class="header-actions">
+      <div class="theme-switcher" role="group" aria-label="Website theme">
+        <button type="button" class="theme-option" data-theme-option="light" title="Light overlay" aria-label="Use light overlay">☀</button>
+        <button type="button" class="theme-option" data-theme-option="dark" title="Dark overlay" aria-label="Use dark overlay">◐</button>
+      </div>
+      <button id="open-checker" class="primary" title="Open the Duplicate checker tab">Duplicate checker</button>
+      <div class="pill" id="row-count">Loading catalog…</div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Main tabs">
+    <button class="tab active" data-tab="catalog">Catalog</button>
+    <button class="tab" data-tab="duplicate-checker">Duplicate checker</button>
+    <button class="tab" data-tab="sky-map">Sky map</button>
+    <button class="tab" data-tab="statistics">Statistics</button>
+    <button class="tab" data-tab="submit">Submit</button>
+    <button class="tab" data-tab="about">About</button>
+  </nav>
+
+  <main>
+    <section id="catalog" class="tab-panel active">
+      <div class="toolbar">
+        <input id="global-search" type="search" placeholder="Search any column: name, bibcode, redshift, class…" />
+        <button id="clear-search">Clear</button>
+      </div>
+      <div class="hint">Click column headers to sort. Use the filters below headers for column-specific searches.</div>
+      <div id="catalog-table"></div>
+    </section>
+
+    <section id="duplicate-checker" class="tab-panel">
+      <div class="card checker-card">
+        <h2>Check whether a source is already in the catalog</h2>
+        <p>Enter a source name, coordinates, or both. Coordinates may be decimal degrees or sexagesimal.</p>
+        <form id="checker-form" class="checker-form">
+          <label>Source name or alias
+            <div class="resolver-row">
+              <input id="check-name" type="text" placeholder="e.g. Mrk 1018 or SDSS J015957.64+003310.5" autocomplete="off" />
+              <button id="resolve-name" type="button">Resolve name</button>
+            </div>
+            <span id="resolver-status" class="field-status" aria-live="polite"></span>
+          </label>
+          <div class="form-grid">
+            <label>Right ascension
+              <input id="check-ra" type="text" placeholder="e.g. 23.1235 or 01:32:29.64" />
+            </label>
+            <label>Declination
+              <input id="check-dec" type="text" placeholder="e.g. +00.5529 or +00:33:10.5" />
+            </label>
+            <label>Search radius (arcsec)
+              <input id="check-radius" type="number" min="0.1" max="300" step="0.1" value="5" />
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="submit" class="primary">Search catalog</button>
+            <button type="button" id="reset-checker">Reset</button>
+          </div>
+        </form>
+        <div id="checker-message" class="status-box" aria-live="polite"></div>
+        <div id="checker-results"></div>
+      </div>
+    </section>
+
+    <section id="sky-map" class="tab-panel">
+      <div class="card">
+        <div class="section-heading">
+          <div><h2>Interactive sky distribution</h2><p>Hover over a marker for source information. Drag to rotate and scroll to zoom.</p></div>
+          <label>Color markers by
+            <select id="map-color-field">
+              <option value="redshift">Redshift</option>
+              <option value="clagn_classification">CLAGN classification</option>
+              <option value="transition_type">Transition type</option>
+              <option value="sky_hemisphere">Sky hemisphere</option>
+            </select>
+          </label>
+        </div>
+        <div id="all-sky-map" class="plot-box"></div>
+      </div>
+    </section>
+
+    <section id="statistics" class="tab-panel">
+      <div class="card statistics-intro">
+        <h2>Catalog statistics</h2>
+        <p>Counts are calculated directly from the current catalog release. Multi-wavelength catalog counts represent unique CLAGN sources with a recorded match in each public survey.</p>
+      </div>
+      <div id="summary-cards" class="summary-grid statistics-summary"></div>
+      <div class="plot-grid statistics-plots">
+        <div class="card"><div id="candidate-status-chart" class="plot-box small"></div></div>
+        <div class="card"><div id="wavelength-coverage-chart" class="plot-box small"></div></div>
+        <div class="card"><div id="catalog-coverage-chart" class="plot-box catalog-chart"></div></div>
+        <div class="card"><div id="redshift-hist" class="plot-box small"></div></div>
+        <div class="card"><div id="class-bar" class="plot-box small"></div></div>
+      </div>
+    </section>
+
+    <section id="submit" class="tab-panel">
+      <div class="card">
+        <h2>Submit new targets or updates</h2>
+        <p>Before submitting, use the duplicate checker. Submit one source through the form or upload a CSV for a source list.</p>
+        <div class="button-row">
+          <a class="button-link" href="data/clagn_submission_template.csv" download>Download CSV template</a>
+          <a id="open-form-link" class="button-link" href="#" target="_blank" rel="noopener">Open Google Form</a>
+        </div>
+        <p class="hint">To connect your form, edit <code>config.js</code> and replace <code>googleFormUrl</code>.</p>
+      </div>
+      <iframe id="google-form-frame" class="form-frame" title="Google Form for CL-AGN submission" loading="lazy"></iframe>
+    </section>
+
+    <section id="about" class="tab-panel">
+      <div class="card">
+        <h2>Catalog scope</h2>
+        <p>This site supports duplicate checking, rapid browsing, interactive sky visualization, and curated community submissions.</p>
+        <h3>Data Use Policy</h3>
+        <p>The CLAGN Database is a curated community resource. If you use the catalog or substantial portions of its curated content in research, presentations, or derived products, please cite the CLAGN Database and the associated publication. The public interface is intended for interactive exploration; direct bulk-download files are not distributed through this website. Bulk redistribution of the catalog without permission is discouraged.</p>
+        <p>For data or catalog requests and collaboration inquiries, contact <strong>Swayamtrupta Panda</strong> at <a href="mailto:swayamtrupta.panda@noirlab.edu">swayamtrupta.panda@noirlab.edu</a>.</p>
+        <h3>Coordinate matching</h3>
+        <p>The duplicate checker performs a client-side spherical cone search using catalog coordinates. Name searches inspect the main name and aliases after punctuation-insensitive normalization.</p>
+        <h3>Curated workflow</h3>
+        <ol><li>Check the catalog.</li><li>Submit a source or CSV list.</li><li>Curators validate names, coordinates, references, and classifications.</li><li>Approved entries are added to the next catalog release.</li></ol>
+      </div>
+    </section>
+  </main>
+
+  <div id="source-modal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-source></div>
+    <div class="modal-dialog source-dialog" role="dialog" aria-modal="true">
+      <button class="modal-close" type="button" data-close-source aria-label="Close">×</button>
+      <div id="source-detail"></div>
+    </div>
+  </div>
+
+  <footer><span>CL-AGN Catalog</span><span>Supabase-backed and GitHub Pages compatible</span></footer>
+
+  <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

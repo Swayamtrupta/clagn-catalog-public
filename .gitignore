@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Private catalog files
+data/catalog.csv
+data/multiwavelength.csv
+catalog.csv
+multiwavelength.csv
+
+# Local configuration
+config.local.js
+.env
+.env.*
