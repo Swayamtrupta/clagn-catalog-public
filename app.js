@@ -179,7 +179,24 @@ async function runChecker(event){
 }
 function submissionPrompt(label){const u=configuredFormUrl();return `<div class="submission-prompt"><p>You may continue to the curated submission form.</p>${u?`<a class="button-link primary-link" href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`:`<span class="hint">Google Form is not configured yet.</span>`}</div>`;}
 function bibcodeLinks(value){return String(value||"").split(";").map(v=>v.trim()).filter(Boolean).map(v=>`<a href="https://ui.adsabs.harvard.edu/abs/${encodeURIComponent(v)}/abstract" target="_blank" rel="noopener">${escapeHtml(v)}</a>`).join("; ");}
-function externalSourceLinks(row){const name=encodeURIComponent(row.main_name||row.object_id||"");const pos=`${row.ra_deg} ${row.dec_deg}`;return `<div class="external-links"><a href="https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${name}" target="_blank" rel="noopener">SIMBAD</a><a href="https://ned.ipac.caltech.edu/byname?objname=${name}" target="_blank" rel="noopener">NED</a><a href="https://aladin.cds.unistra.fr/AladinLite/?target=${encodeURIComponent(pos)}&fov=0.05&survey=P%2FDSS2%2Fcolor" target="_blank" rel="noopener">Aladin</a></div>`;}
+function externalSourceLinks(row){
+  const rawName=row.main_name||row.object_id||"";
+  const name=encodeURIComponent(rawName);
+  const pos=`${row.ra_deg} ${row.dec_deg}`;
+  const today=new Date().toISOString().slice(0,10);
+  const visibilityUrl=
+    `visibility.html?ra=${encodeURIComponent(row.ra_deg)}`+
+    `&dec=${encodeURIComponent(row.dec_deg)}`+
+    `&name=${name}`+
+    `&date=${today}`;
+
+  return `<div class="external-links">
+    <a href="https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=${name}" target="_blank" rel="noopener">SIMBAD</a>
+    <a href="https://ned.ipac.caltech.edu/byname?objname=${name}" target="_blank" rel="noopener">NED</a>
+    <a href="https://aladin.cds.unistra.fr/AladinLite/?target=${encodeURIComponent(pos)}&fov=0.05&survey=P%2FDSS2%2Fcolor" target="_blank" rel="noopener">Aladin</a>
+    <a href="${visibilityUrl}" target="_blank" rel="noopener">Visibility plot</a>
+  </div>`;
+}
 function validCoordinates(row){return Number.isFinite(Number(row.ra_deg))&&Number.isFinite(Number(row.dec_deg));}
 function surveyCutout(row){
   if(!validCoordinates(row))return `<section class="source-cutout unavailable"><p class="hint">No decimal coordinates are available for an image cutout.</p></section>`;
@@ -193,10 +210,17 @@ function surveyCutout(row){
   // initializeCutoutFallback() switches once to a CDS/Aladin HiPS preview.
   const legacyPreview=`https://www.legacysurvey.org/viewer/cutout.jpg?ra=${encodeURIComponent(ra)}&dec=${encodeURIComponent(dec)}&layer=ls-dr10&pixscale=${pixscale}&size=${size}`;
   const cdsPreview=`https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDESI-Legacy-Surveys%2FDR10%2Fcolor&width=${size}&height=${size}&fov=${encodeURIComponent((size*pixscale/3600).toFixed(6))}&projection=TAN&coordsys=icrs&ra=${encodeURIComponent(ra)}&dec=${encodeURIComponent(dec)}&format=jpg`;
-  const viewer=`https://www.legacysurvey.org/viewer?ra=${encodeURIComponent(ra)}&dec=${encodeURIComponent(dec)}&layer=ls-dr10&zoom=15`;
+  const legacyViewer=`https://www.legacysurvey.org/viewer?ra=${encodeURIComponent(ra)}&dec=${encodeURIComponent(dec)}&layer=ls-dr10&zoom=15`;
+  const cdsViewer=`https://aladin.cds.unistra.fr/AladinLite/?target=${encodeURIComponent(`${ra} ${dec}`)}&fov=0.05`;
 
   return `<section class="source-cutout cutout-loading">
-    <a href="${viewer}" target="_blank" rel="noopener" title="Open the interactive Legacy Survey viewer">
+    <a class="cutout-image-link"
+       href="${legacyViewer}"
+       data-primary-href="${legacyViewer}"
+       data-fallback-href="${cdsViewer}"
+       target="_blank"
+       rel="noopener"
+       title="Open the interactive Legacy Survey viewer">
       <img src="${legacyPreview}"
            data-fallback-src="${cdsPreview}"
            data-preview-source="Legacy Survey"
@@ -210,7 +234,12 @@ function surveyCutout(row){
     <p class="cutout-error hint" hidden>The external image services are temporarily unavailable. The catalog entry and coordinates remain available.</p>
     <div class="cutout-footer">
       <span>≈67″ × 67″ · <span class="cutout-provider">Legacy Survey</span></span>
-      <a href="${viewer}" target="_blank" rel="noopener">Interactive Legacy Survey view</a>
+      <a class="cutout-portal-link"
+         href="${legacyViewer}"
+         data-primary-href="${legacyViewer}"
+         data-fallback-href="${cdsViewer}"
+         target="_blank"
+         rel="noopener">Interactive Legacy Survey view</a>
     </div>
   </section>`;
 }
@@ -256,6 +285,8 @@ function initializeCutoutFallback(){
   const errorMessage=box?.querySelector(".cutout-error");
   const statusMessage=box?.querySelector(".cutout-status");
   const provider=box?.querySelector(".cutout-provider");
+  const imageLink=box?.querySelector(".cutout-image-link");
+  const portalLink=box?.querySelector(".cutout-portal-link");
   const fallbackSrc=img.dataset.fallbackSrc||"";
   let fallbackTried=false;
   let timeoutId=null;
@@ -273,6 +304,24 @@ function initializeCutoutFallback(){
     if(errorMessage)errorMessage.hidden=true;
     if(statusMessage)statusMessage.hidden=true;
     img.hidden=false;
+
+    if(!fallbackTried){
+      const primaryHref=
+        portalLink?.dataset.primaryHref||
+        imageLink?.dataset.primaryHref||
+        "";
+
+      if(imageLink&&primaryHref){
+        imageLink.href=primaryHref;
+        imageLink.title="Open the interactive Legacy Survey viewer";
+      }
+
+      if(portalLink&&primaryHref){
+        portalLink.href=primaryHref;
+        portalLink.textContent="Interactive Legacy Survey view";
+        portalLink.title="Open the interactive Legacy Survey viewer";
+      }
+    }
   };
 
   const showFailure=()=>{
@@ -296,6 +345,23 @@ function initializeCutoutFallback(){
       statusMessage.textContent="Legacy Survey is unavailable; loading a CDS/Aladin fallback preview…";
     }
     if(provider)provider.textContent="CDS/Aladin fallback";
+
+    const fallbackHref=
+      portalLink?.dataset.fallbackHref||
+      imageLink?.dataset.fallbackHref||
+      "";
+
+    if(imageLink&&fallbackHref){
+      imageLink.href=fallbackHref;
+      imageLink.title="Open this position in the CDS Aladin portal";
+    }
+
+    if(portalLink&&fallbackHref){
+      portalLink.href=fallbackHref;
+      portalLink.textContent="Open in CDS Aladin";
+      portalLink.title="Open this position in the CDS Aladin portal";
+    }
+
     img.dataset.previewSource="CDS/Aladin";
     img.src=fallbackSrc;
     timeoutId=window.setTimeout(showFailure,10000);
@@ -320,7 +386,7 @@ function buildSourceDetail(index){
   const resourceFields=["sdss_spectrum_url","desi_spectrum_url","6df_spectrum_url","6dfgs_spectrum_url","lamost_spectrum_url","2df_spectrum_url","2dfgrs_spectrum_url","gama_spectrum_url","eso_spectrum_url","ned_spectrum_url","spectrum_url","public_spectrum_url","spectrum_urls","public_spectrum_urls","other_spectrum_urls"];
   const fields=[...preferred,...Object.keys(row).filter(k=>!preferred.includes(k)&&!resourceFields.includes(k))];
   const rows=fields.filter(k=>isPresent(row[k])).map(k=>`<tr><th>${escapeHtml(k)}</th><td>${k.includes("bibcode")?bibcodeLinks(row[k]):escapeHtml(row[k])}</td></tr>`).join("");
-  const html=`<div class="source-detail-top"><div class="source-detail-intro"><h2>${escapeHtml(row.main_name||row.object_id)}</h2><div class="source-action-row"><button class="secondary-button show-on-sky" data-source-index="${index}">Show on sky map</button><button class="secondary-button open-in-catalog" data-source-index="${index}">Open in catalog</button></div>${externalSourceLinks(row)}${mwBadges(row,false)}${publicDataLinks(row)}</div>${surveyCutout(row)}</div><h3>Multi-wavelength information</h3>${mwDetails(row)}<h3>Catalog metadata</h3><table class="detail-table">${rows}</table>`;
+  const html=`<div class="source-detail-top"><div class="source-detail-intro"><h2>${escapeHtml(row.main_name||row.object_id)}</h2><div class="source-action-row"><button class="secondary-button show-on-sky" data-source-index="${index}">Show on sky map</button><button class="secondary-button open-in-catalog" data-source-index="${index}">Open in catalog</button></div>${externalSourceLinks(row)}${mwBadges(row,false)}</div>${surveyCutout(row)}</div>${publicDataLinks(row)}<h3>Multi-wavelength information</h3>${mwDetails(row)}<h3>Catalog metadata</h3><table class="detail-table">${rows}</table>`;
   sourceDetailCache.set(index,html); return html;
 }
 function getSourceDetailNode(index){

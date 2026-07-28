@@ -289,3 +289,36 @@ html[data-theme="dark"] .catalog-row-highlight {
 html[data-theme="dark"] .catalog-row-highlight .tabulator-cell {
   background: transparent !important;
 }
+
+/* v1.0.0 patch: full-width public-spectra panel below source header/viewer */
+.source-detail-content > .public-data-panel{
+  margin-top:0;
+  margin-bottom:1.25rem;
+  padding-top:1rem;
+  border-top:1px solid var(--line);
+}
+
+.source-detail-content > .public-data-panel .data-resource-grid{
+  grid-template-columns:repeat(auto-fit,minmax(220px,300px));
+  align-items:stretch;
+}
+
+.source-detail-content > .public-data-panel .data-resource{
+  width:100%;
+}
+
+
+/* v1.0.0: full-width public-spectra panel below source header and cutout */
+.source-detail-content > .public-data-panel{
+  margin-top:0;
+  margin-bottom:1.25rem;
+  padding-top:1rem;
+  border-top:1px solid var(--line);
+}
+.source-detail-content > .public-data-panel .data-resource-grid{
+  grid-template-columns:repeat(auto-fit,minmax(220px,300px));
+  align-items:stretch;
+}
+.source-detail-content > .public-data-panel .data-resource{
+  width:100%;
+}

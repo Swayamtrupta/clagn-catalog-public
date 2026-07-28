@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLAGNDB Target Visibility</title>
+  <link rel="stylesheet" href="visibility.css">
+</head>
+<body>
+  <header class="visibility-header">
+    <div>
+      <p class="eyebrow">CLAGNDB</p>
+      <h1 id="visibility-title">Target visibility</h1>
+      <p id="visibility-subtitle">Cerro Pachón / Vera C. Rubin Observatory</p>
+    </div>
+    <a class="back-link" href="./">Back to catalog</a>
+  </header>
+
+  <main>
+    <section class="control-card" aria-label="Visibility parameters">
+      <label>
+        Date
+        <input id="visibility-date" type="date">
+      </label>
+      <label>
+        Observatory
+        <select id="visibility-site">
+          <option value="rubin">Rubin Observatory / Cerro Pachón</option>
+        </select>
+      </label>
+      <div class="coordinate-summary">
+        <span><strong>R.A.</strong> <span id="target-ra">—</span>°</span>
+        <span><strong>Decl.</strong> <span id="target-dec">—</span>°</span>
+      </div>
+    </section>
+
+    <section class="plot-card">
+      <div id="visibility-status" role="status" aria-live="polite">Preparing visibility plot…</div>
+      <div id="visibility-plot" aria-label="Target, Sun, and Moon altitude during the night"></div>
+    </section>
+
+    <section class="summary-card" id="visibility-summary"></section>
+  </main>
+
+  <footer>
+    Altitudes are calculated in the browser for the selected coordinates and date.
+    The default site is Vera C. Rubin Observatory on Cerro Pachón.
+  </footer>
+
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+  <script src="visibility.js"></script>
+</body>
+</html>
