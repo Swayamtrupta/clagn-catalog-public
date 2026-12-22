@@ -1,16 +1,34 @@
+// Approximate observatory site positions (east-positive longitude; geodetic latitude).
+// For planning only. Individual telescope pointing limits are not modelled.
 const SITE = {
-  rubin: {
-    name: "Rubin Observatory / Cerro Pachón",
-    latitude: -30.2446,
-    longitude: -70.7494,
-    height: 2663,
-    timeZone: "America/Santiago"
-  }
+  rubin:{name:"Rubin Observatory / Cerro Pachón, Chile",latitude:-30.2446,longitude:-70.7494,height:2663,timeZone:"America/Santiago"},
+  gemini_s:{name:"Gemini South / SOAR, Cerro Pachón, Chile",latitude:-30.2407,longitude:-70.7366,height:2722,timeZone:"America/Santiago"},
+  ctio:{name:"CTIO / Cerro Tololo, Chile",latitude:-30.169,longitude:-70.8065,height:2207,timeZone:"America/Santiago"},
+  paranal:{name:"ESO Paranal / VLT, Chile",latitude:-24.6259,longitude:-70.4032,height:2635,timeZone:"America/Santiago"},
+  lasilla:{name:"ESO La Silla, Chile",latitude:-29.2567,longitude:-70.7346,height:2400,timeZone:"America/Santiago"},
+  alma:{name:"ALMA / Chajnantor, Chile",latitude:-23.029,longitude:-67.755,height:5050,timeZone:"America/Santiago"},
+  maunakea:{name:"Maunakea / Gemini North / Keck / Subaru, Hawaiʻi",latitude:19.826,longitude:-155.474,height:4205,timeZone:"Pacific/Honolulu"},
+  kittpeak:{name:"Kitt Peak National Observatory, Arizona",latitude:31.9583,longitude:-111.5967,height:2096,timeZone:"America/Phoenix"},
+  palomar:{name:"Palomar Observatory, California",latitude:33.3563,longitude:-116.865,height:1702,timeZone:"America/Los_Angeles"},
+  mcdonald:{name:"McDonald Observatory, Texas",latitude:30.6717,longitude:-104.022,height:2075,timeZone:"America/Chicago"},
+  apache:{name:"Apache Point Observatory, New Mexico",latitude:32.7803,longitude:-105.8203,height:2788,timeZone:"America/Denver"},
+  lapalma:{name:"La Palma / GTC / ING, Canary Islands",latitude:28.7566,longitude:-17.892,height:2267,timeZone:"Atlantic/Canary"},
+  calaralto:{name:"Calar Alto Observatory, Spain",latitude:37.2236,longitude:-2.5463,height:2168,timeZone:"Europe/Madrid"},
+  asiago:{name:"Asiago / Cima Ekar, Italy",latitude:45.8486,longitude:11.569,height:1350,timeZone:"Europe/Rome"},
+  milankovic:{name:"Milanković / Vidojevica, Serbia",latitude:43.1402,longitude:21.5557,height:1150,timeZone:"Europe/Belgrade"},
+  metsahovi:{name:"Metsähovi Radio Observatory, Finland",latitude:60.217,longitude:24.393,height:60,timeZone:"Europe/Helsinki"},
+  sao:{name:"SAO / BTA, Russia",latitude:43.6533,longitude:41.4417,height:2070,timeZone:"Europe/Moscow"},
+  hct:{name:"Himalayan Chandra Telescope / Hanle, Ladakh",latitude:32.6947,longitude:75.9642,height:4500,timeZone:"Asia/Kolkata"},
+  lamost:{name:"LAMOST / Xinglong Observatory, China",latitude:40.3933,longitude:117.5772,height:900,timeZone:"Asia/Shanghai"},
+  siding:{name:"Siding Spring Observatory, Australia",latitude:-31.2754,longitude:149.0673,height:1165,timeZone:"Australia/Sydney"},
+  saao:{name:"SAAO / SALT, Sutherland, South Africa",latitude:-32.3794,longitude:20.8107,height:1798,timeZone:"Africa/Johannesburg"},
+  opd:{name:"Observatório do Pico dos Dias, Brazil",latitude:-22.5344,longitude:-45.5825,height:1864,timeZone:"America/Sao_Paulo"},
+  casleo:{name:"CASLEO / El Leoncito, Argentina",latitude:-31.7985,longitude:-69.2956,height:2552,timeZone:"America/Argentina/San_Juan"},
+  spt:{name:"South Pole Telescope, Antarctica",latitude:-89.99,longitude:0,height:2835,timeZone:"Antarctica/McMurdo"}
 };
-
 const params = new URLSearchParams(window.location.search);
-const ra = Number(params.get("ra"));
-const dec = Number(params.get("dec"));
+const ra = params.has("ra")&&params.get("ra").trim()!==""?Number(params.get("ra")):NaN;
+const dec = params.has("dec")&&params.get("dec").trim()!==""?Number(params.get("dec")):NaN;
 const targetName = params.get("name") || "Catalog source";
 const requestedDate = params.get("date");
 
@@ -20,10 +38,12 @@ function validDateString(value){
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
 
-function defaultDate(){
-  return validDateString(requestedDate)
-    ? requestedDate
-    : new Date().toISOString().slice(0,10);
+function localToday(site){
+  const p=localDateTimeParts(new Date(),site.timeZone);
+  return p.year+"-"+p.month+"-"+p.day;
+}
+function defaultDate(site){
+  return validDateString(requestedDate)?requestedDate:localToday(site);
 }
 
 function localDateTimeParts(date,timeZone){
@@ -105,7 +125,11 @@ function bodyAltitude(body,date,observer){
 }
 
 function targetAltitude(date,observer){
-  return Astronomy.Horizon(date,observer,ra/15,dec,"normal").altitude;
+  const t=Astronomy.MakeTime(date);
+  const r=ra*Math.PI/180,d=dec*Math.PI/180;
+  const vector=new Astronomy.Vector(Math.cos(d)*Math.cos(r),Math.cos(d)*Math.sin(r),Math.sin(d),t);
+  const eq=Astronomy.EquatorFromVector(Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(t),vector));
+  return Astronomy.Horizon(date,observer,eq.ra,eq.dec,"normal").altitude;
 }
 
 function thresholdIntervals(times,values,predicate){
@@ -154,6 +178,8 @@ function renderVisibility(){
   const status=$("visibility-status");
   const dateString=$("visibility-date").value;
   const site=SITE[$("visibility-site").value] || SITE.rubin;
+  $("visibility-subtitle").textContent=site.name+" · "+site.latitude.toFixed(4)+"°, "+site.longitude.toFixed(4)+"° E · "+site.height+" m"+($("visibility-site").value==="spt"?" · South Pole station time (NZ time)":"");
+  if(!validDateString(dateString)){status.textContent="Select a valid local observing date.";return;}
 
   if(!Number.isFinite(ra)||ra<0||ra>=360||!Number.isFinite(dec)||dec<-90||dec>90){
     status.textContent="Valid decimal coordinates were not supplied.";
@@ -171,7 +197,11 @@ function renderVisibility(){
   // Plot from local noon on the selected date to local noon the next day.
   const start=zonedDateTimeToUtc(dateString,12,0,site.timeZone);
   const stepMinutes=10;
-  const samples=145;
+  const next=new Date(dateString+"T12:00:00Z");
+  next.setUTCDate(next.getUTCDate()+1);
+  const end=zonedDateTimeToUtc(next.toISOString().slice(0,10),12,0,site.timeZone);
+  const duration=(end-start)/3600000;
+  const samples=Math.round(duration*60/stepMinutes)+1;
   const times=[];
   const elapsedHours=[];
   const localLabels=[];
@@ -228,7 +258,7 @@ function renderVisibility(){
   );
 
   const airmassAxisTrace={
-    x:[0,24],
+    x:[0,duration],
     y:[0,90],
     yaxis:"y2",
     type:"scatter",
@@ -260,10 +290,10 @@ function renderVisibility(){
     legend:{orientation:"h",x:0.5,y:1.12,xanchor:"center",yanchor:"bottom"},
     xaxis:{
       title:`Local time (${site.timeZone})`,
-      range:[0,24],
+      range:[0,duration],
       tickmode:"array",
-      tickvals:Array.from({length:13},(_,index)=>index*2),
-      ticktext:Array.from({length:13},(_,index)=>{
+      tickvals:Array.from({length:Math.floor(duration/2)+1},(_,index)=>index*2),
+      ticktext:Array.from({length:Math.floor(duration/2)+1},(_,index)=>{
         const date=new Date(start.getTime()+index*2*3600000);
         return formatLocalTime(date,site.timeZone)+(index%6===0?`<br>${date.toLocaleDateString("en-GB",{timeZone:site.timeZone,day:"2-digit",month:"short"})}`:"");
       }),
@@ -339,7 +369,7 @@ function renderVisibility(){
   const maxAlt=Math.max(...targetAlt);
   const maxIndex=targetAlt.indexOf(maxAlt);
   const observable=targetAlt.reduce((minutes,alt,i)=>{
-    return minutes+(alt>=30&&sunAlt[i]<=-18?stepMinutes:0);
+    return minutes+(i<samples-1&&alt>=30&&sunAlt[i]<=-18?stepMinutes:0);
   },0);
   const bestAirmass=airmassFromAltitude(maxAlt);
 
@@ -356,8 +386,14 @@ function renderVisibility(){
 $("visibility-title").textContent=`${targetName} visibility`;
 $("target-ra").textContent=Number.isFinite(ra)?ra.toFixed(6):"—";
 $("target-dec").textContent=Number.isFinite(dec)?dec.toFixed(6):"—";
-$("visibility-date").value=defaultDate();
-$("visibility-date").addEventListener("change",renderVisibility);
-$("visibility-site").addEventListener("change",renderVisibility);
+const siteSelect=$("visibility-site");
+siteSelect.replaceChildren(...Object.entries(SITE).map(([key,site])=>{
+  const opt=document.createElement("option");opt.value=key;opt.textContent=site.name;return opt;
+}));
+siteSelect.value=SITE[params.get("site")]?params.get("site"):"rubin";
+$("visibility-date").value=defaultDate(SITE[siteSelect.value]);
+let customDate=validDateString(requestedDate);
+$("visibility-date").addEventListener("change",()=>{customDate=true;renderVisibility();});
+siteSelect.addEventListener("change",()=>{if(!customDate)$("visibility-date").value=localToday(SITE[siteSelect.value]);renderVisibility();});
 
 renderVisibility();

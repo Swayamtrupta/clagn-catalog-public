@@ -10,10 +10,13 @@ window.CLAGN_CONFIG = {
   supabasePublishableKey:
     "sb_publishable_ZZD0SR3jkKwntDkOkUIKDw_aMQI7Stn",
 
-  catalogTable: "catalog",
+  catalogTable: "catalog_v1_202612",
+
+  // Enable only after the optional NED relay has been deployed and tested.
+  nedResolverProxyEnabled: true,
 
   // The loader requests additional pages automatically.
-  supabasePageSize: 1000,
+  supabasePageSize: 250,
 
   siteTitle:
     "Changing-Look AGN Catalog",

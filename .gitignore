@@ -15,3 +15,11 @@ multiwavelength.csv
 config.local.js
 .env
 .env.*
+
+# Private catalog exports and local release archives
+CLAGN_catalog*.csv
+clagn_catalog*.csv
+*.zip
+app_old.js
+index_old.html
+__MACOSX/

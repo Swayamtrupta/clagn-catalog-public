@@ -322,3 +322,21 @@ html[data-theme="dark"] .catalog-row-highlight .tabulator-cell {
 .source-detail-content > .public-data-panel .data-resource{
   width:100%;
 }
+
+/* December 2026 v1.0 catalog update */
+.catalog-pagination{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.6rem .2rem .75rem}
+.catalog-pagination label,.inline-label{display:flex;align-items:center;gap:.45rem;font-size:.9rem}
+.catalog-pagination select,.inline-label select{width:auto;max-width:100%}
+.catalog-pagination input{width:5rem}
+.catalog-pagination button:disabled{opacity:.45;cursor:not-allowed}
+#page-status{font-size:.9rem;color:var(--muted)}
+#catalog-table .tabulator-footer{display:none}
+#catalog-table .tabulator-tableholder{min-height:10rem}
+.survey-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem;margin:0 0 1rem}
+.survey-detail-grid>div{padding:.65rem;border:1px solid var(--line);border-radius:8px;background:var(--field-bg)}
+.survey-detail-grid dt{font-size:.82rem;color:var(--muted)}
+.survey-detail-grid dd{margin:.2rem 0 0;overflow-wrap:anywhere;font-weight:600}
+#catalog-coverage-chart{height:830px}
+#coverage-combinations,#erosita-summary,#gaia-summary,#gaia-offset{height:430px}
+#map-note{min-height:2.2em}
+@media(max-width:700px){#catalog-coverage-chart{height:920px}.catalog-pagination{gap:.4rem}.catalog-pagination label{flex-wrap:wrap}}

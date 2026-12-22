@@ -119,3 +119,5 @@ footer{padding:1rem;text-align:center;color:var(--muted);font-size:.86rem}
   fill:#101824!important;
   stroke:#607895!important;
 }
+
+footer a{color:var(--accent)}

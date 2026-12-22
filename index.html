@@ -11,7 +11,7 @@
       document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
     })();
   </script>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261222r2" />
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z3SJMQ4TE0"></script>
   <script>
@@ -52,8 +52,26 @@
       <div class="toolbar">
         <input id="global-search" type="search" placeholder="Search any column: name, bibcode, redshift, class…" />
         <button id="clear-search">Clear</button>
+        <label class="inline-label">Columns
+          <select id="column-set">
+            <option value="core">Core catalog</option>
+            <option value="erosita">eROSITA / X-ray</option>
+            <option value="gaia">Gaia DR4 astrometry</option>
+            <option value="radio">Radio / VLBI / ALMA</option>
+            <option value="ir">Infrared</option>
+            <option value="uvgamma">UV / gamma-ray</option>
+            <option value="all">All catalog columns</option>
+          </select>
+        </label>
       </div>
       <div class="hint">Click column headers to sort. Use the filters below headers for column-specific searches.</div>
+      <div class="catalog-pagination" aria-label="Catalog page navigation">
+        <label>Rows per page <select id="page-size"><option>10</option><option selected>25</option><option>50</option><option>100</option><option>250</option><option>500</option><option value="all">All</option></select></label>
+        <button id="page-prev" type="button" disabled>← Prev</button>
+        <label>Page <input id="page-number" type="number" min="1" value="1" aria-label="Go to page" disabled></label>
+        <button id="page-next" type="button" disabled>Next →</button>
+        <span id="page-status" role="status" aria-live="polite">Loading…</span>
+      </div>
       <div id="catalog-table"></div>
     </section>
 
@@ -100,9 +118,13 @@
               <option value="clagn_classification">CLAGN classification</option>
               <option value="transition_type">Transition type</option>
               <option value="sky_hemisphere">Sky hemisphere</option>
+              <option value="mw_coverage">Multiwavelength data</option>
+              <option value="gaia_offset_class">Gaia counterpart offset</option>
+              <option value="erosita_status">eROSITA DR2 match status</option>
             </select>
           </label>
         </div>
+        <p id="map-note" class="hint"></p>
         <div id="all-sky-map" class="plot-box"></div>
       </div>
     </section>
@@ -110,7 +132,7 @@
     <section id="statistics" class="tab-panel">
       <div class="card statistics-intro">
         <h2>Catalog statistics</h2>
-        <p>Counts are calculated directly from the current catalog release. Multi-wavelength catalog counts represent unique CLAGN sources with a recorded match in each public survey.</p>
+        <p>Counts are calculated directly from the current catalog release. Multi-wavelength counts represent unique sources; survey counts may overlap. Gaia matches and preliminary associations are not equivalent to confirmed detections. Click individual points in the survey diagnostic plots to open their catalog entries.</p>
       </div>
       <div id="summary-cards" class="summary-grid statistics-summary"></div>
       <div class="plot-grid statistics-plots">
@@ -119,6 +141,13 @@
         <div class="card"><div id="catalog-coverage-chart" class="plot-box catalog-chart"></div></div>
         <div class="card"><div id="redshift-hist" class="plot-box small"></div></div>
         <div class="card"><div id="class-bar" class="plot-box small"></div></div>
+        <div class="card"><div id="coverage-combinations" class="plot-box small"></div></div>
+        <div class="card"><div id="erosita-summary" class="plot-box small"></div></div>
+        <div class="card"><div id="erosita-flux-z" class="plot-box small"></div></div>
+        <div class="card"><div id="gaia-summary" class="plot-box small"></div></div>
+        <div class="card"><div id="gaia-offset" class="plot-box small"></div></div>
+        <div class="card"><div id="gaia-pm" class="plot-box small"></div></div>
+        <div class="card"><div id="gaia-parallax" class="plot-box small"></div></div>
       </div>
     </section>
 
@@ -243,7 +272,7 @@
           <h3>Version</h3>
           <p>
             <strong>CLAGN Database v1.0.0</strong><br>
-            Last updated: July 2026
+            Catalog update: December 2026
           </p>
         </section>
       </div>
@@ -258,11 +287,11 @@
     </div>
   </div>
 
-  <footer><span>CL-AGN Catalog</span><span>Supabase-backed and GitHub Pages compatible</span></footer>
+  <footer><span>CL-AGN Catalog</span></footer>
 
   <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=20261222r2"></script>
+  <script src="app.js?v=20261222r2"></script>
 </body>
 </html>
